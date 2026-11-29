@@ -18,6 +18,8 @@ export const keys = {
   purchases: ['admin', 'purchases'] as const,
   expenses: ['admin', 'expenses'] as const,
   expenseCategories: ['admin', 'expense-categories'] as const,
+  /** Owner money: summary, transactions and the opening balance. */
+  owner: ['admin', 'owner'] as const,
   /** Reports and the dashboard (built in 12c-3). Changes to money invalidate them already. */
   reports: ['admin', 'reports'] as const,
   /** The public shop pages (catalog, product page, categories). */
@@ -101,5 +103,15 @@ export const invalidateExpenses = (qc: QueryClient) =>
   Promise.all([
     qc.invalidateQueries({ queryKey: keys.expenses }),
     qc.invalidateQueries({ queryKey: keys.expenseCategories }),
+    qc.invalidateQueries({ queryKey: keys.reports }),
+  ]);
+
+/**
+ * An owner transaction or the opening balance changed. That moves the owner summary and list and the reports
+ * (money in hand), so all of those refresh.
+ */
+export const invalidateOwner = (qc: QueryClient) =>
+  Promise.all([
+    qc.invalidateQueries({ queryKey: keys.owner }),
     qc.invalidateQueries({ queryKey: keys.reports }),
   ]);

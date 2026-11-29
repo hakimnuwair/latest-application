@@ -1,6 +1,7 @@
 import type { ComponentType, SVGProps } from 'react';
 import {
   CartIcon,
+  CoinsIcon,
   ReceiptIcon,
   HomeIcon,
   PackageIcon,
@@ -36,4 +37,5 @@ export const adminNav: readonly NavItem[] = [
   { to: '/admin/inventory', label: 'Inventory', icon: StackIcon, section: 'Stock', mobile: true },
   { to: '/admin/categories', label: 'Categories', icon: TagIcon, section: 'Stock' },
   { to: '/admin/expenses', label: 'Expenses', icon: WalletIcon, section: 'Money' },
+  { to: '/admin/owner', label: 'Owner money', icon: CoinsIcon, section: 'Money' },
 ];

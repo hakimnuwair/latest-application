@@ -126,6 +126,14 @@ export const router = createBrowserRouter([
               return { Component: ExpenseDetailPage };
             },
           },
+          // Step 12c-3b: owner money and the opening balance.
+          {
+            path: 'owner',
+            lazy: async () => {
+              const { OwnerPage } = await import('../features/owner/OwnerPage');
+              return { Component: OwnerPage };
+            },
+          },
           // Step 12c-1: stock. Later parts add their routes below, one block per screen.
           {
             path: 'categories',

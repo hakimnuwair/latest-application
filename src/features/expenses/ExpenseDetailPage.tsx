@@ -10,6 +10,7 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { DataList, type Column } from '../../components/ui/DataList';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Skeleton } from '../../components/ui/Skeleton';
+import { StatCard } from '../../components/ui/StatCard';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useToast } from '../../hooks/useToast';
 import { formatDateTime } from '../../utils/dates';
@@ -110,9 +111,9 @@ export function ExpenseDetailPage() {
       />
 
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="Total" value={formatINR(e.amount)} strong />
-        <Stat label="Paid" value={formatINR(e.paid)} />
-        <Stat
+        <StatCard label="Total" value={formatINR(e.amount)} strong />
+        <StatCard label="Paid" value={formatINR(e.paid)} />
+        <StatCard
           label="Still unpaid"
           value={formatINR(e.unpaid)}
           tone={e.unpaid > 0 ? 'bad' : undefined}
@@ -200,28 +201,5 @@ export function ExpenseDetailPage() {
         onClose={() => setDeleting(false)}
       />
     </section>
-  );
-}
-
-function Stat({
-  label,
-  value,
-  strong,
-  tone,
-}: {
-  label: string;
-  value: string;
-  strong?: boolean;
-  tone?: 'bad';
-}) {
-  return (
-    <div className="rounded-2xl border border-line bg-white p-3.5">
-      <p className="text-sm text-muted">{label}</p>
-      <p
-        className={`mt-1 tabular-nums ${strong ? 'text-xl font-semibold' : 'text-lg font-medium'} ${tone === 'bad' ? 'text-red-700' : ''}`}
-      >
-        {value}
-      </p>
-    </div>
   );
 }

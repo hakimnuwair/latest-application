@@ -183,3 +183,10 @@ export const WalletIcon = (p: SVGProps<SVGSVGElement>) => (
     <circle cx="16" cy="13.5" r="1.2" />
   </svg>
 );
+export const CoinsIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <ellipse cx="9" cy="7" rx="5.5" ry="2.5" />
+    <path d="M3.5 7v5c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5V7" />
+    <path d="M14.5 10.2c2.9.2 6 1 6 2.3v5c0 1.4-2.5 2.5-5.5 2.5-2.3 0-4.3-.6-5.1-1.5" />
+  </svg>
+);
