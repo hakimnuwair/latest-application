@@ -111,6 +111,21 @@ export const router = createBrowserRouter([
               return { Component: SupplierLedgerPage };
             },
           },
+          // Step 12c-3a: expenses.
+          {
+            path: 'expenses',
+            lazy: async () => {
+              const { ExpensesPage } = await import('../features/expenses/ExpensesPage');
+              return { Component: ExpensesPage };
+            },
+          },
+          {
+            path: 'expenses/:id',
+            lazy: async () => {
+              const { ExpenseDetailPage } = await import('../features/expenses/ExpenseDetailPage');
+              return { Component: ExpenseDetailPage };
+            },
+          },
           // Step 12c-1: stock. Later parts add their routes below, one block per screen.
           {
             path: 'categories',

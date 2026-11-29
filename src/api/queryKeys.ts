@@ -16,6 +16,8 @@ export const keys = {
   ledger: (kind: 'customer' | 'supplier', id: string) => ['admin', 'ledger', kind, id] as const,
   sales: ['admin', 'sales'] as const,
   purchases: ['admin', 'purchases'] as const,
+  expenses: ['admin', 'expenses'] as const,
+  expenseCategories: ['admin', 'expense-categories'] as const,
   /** Reports and the dashboard (built in 12c-3). Changes to money invalidate them already. */
   reports: ['admin', 'reports'] as const,
   /** The public shop pages (catalog, product page, categories). */
@@ -89,4 +91,15 @@ export const invalidatePurchases = (qc: QueryClient, supplierId?: string | null)
     invalidateStock(qc),
     qc.invalidateQueries({ queryKey: keys.reports }),
     supplierId ? invalidateLedger(qc, 'supplier', supplierId) : invalidateParties(qc, 'supplier'),
+  ]);
+
+/**
+ * An expense, an expense payment or an expense category changed. That moves the expenses list and
+ * detail, the category counts, and the reports (net profit, money in hand), so all of those refresh.
+ */
+export const invalidateExpenses = (qc: QueryClient) =>
+  Promise.all([
+    qc.invalidateQueries({ queryKey: keys.expenses }),
+    qc.invalidateQueries({ queryKey: keys.expenseCategories }),
+    qc.invalidateQueries({ queryKey: keys.reports }),
   ]);

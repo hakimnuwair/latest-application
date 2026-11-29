@@ -176,3 +176,10 @@ export const ReceiptIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M9 8h6M9 12h6" />
   </svg>
 );
+export const WalletIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h11.5v3" />
+    <path d="M3.5 7.5V17A2.5 2.5 0 0 0 6 19.5h13a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H6a2.5 2.5 0 0 1-2.5-.5Z" />
+    <circle cx="16" cy="13.5" r="1.2" />
+  </svg>
+);

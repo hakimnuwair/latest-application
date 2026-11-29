@@ -8,6 +8,7 @@ import {
   TagIcon,
   TruckIcon,
   UsersIcon,
+  WalletIcon,
 } from '../../components/icons';
 
 /** Order of the groups in the sidebar. Each part of Step 12c adds its items to `adminNav` below. */
@@ -34,4 +35,5 @@ export const adminNav: readonly NavItem[] = [
   { to: '/admin/products', label: 'Products', icon: PackageIcon, section: 'Stock', mobile: true },
   { to: '/admin/inventory', label: 'Inventory', icon: StackIcon, section: 'Stock', mobile: true },
   { to: '/admin/categories', label: 'Categories', icon: TagIcon, section: 'Stock' },
+  { to: '/admin/expenses', label: 'Expenses', icon: WalletIcon, section: 'Money' },
 ];
