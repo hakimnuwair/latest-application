@@ -126,6 +126,14 @@ export const router = createBrowserRouter([
               return { Component: ExpenseDetailPage };
             },
           },
+          // Step 12c-3c: reports (the dashboard is the index route above).
+          {
+            path: 'reports',
+            lazy: async () => {
+              const { ReportsPage } = await import('../features/reports/ReportsPage');
+              return { Component: ReportsPage };
+            },
+          },
           // Step 12c-3b: owner money and the opening balance.
           {
             path: 'owner',

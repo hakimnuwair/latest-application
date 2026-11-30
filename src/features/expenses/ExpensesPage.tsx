@@ -21,7 +21,7 @@ import { ExpenseFormModal } from './ExpenseFormModal';
 import { ExpenseStatusBadge } from './ExpenseStatusBadge';
 import { EXPENSES_PAGE_SIZE, useExpenseCategories, useExpenses } from './queries';
 
-const KEYS = ['search', 'categoryId', 'from', 'to'] as const;
+const KEYS = ['search', 'categoryId', 'from', 'to', 'add'] as const;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -49,7 +49,10 @@ export function ExpensesPage() {
     ...(to ? { to: dayEndIso(to) } : {}),
   });
 
-  const [formOpen, setFormOpen] = useState(false);
+  // "?add=1" opens the add form (the dashboard's Add expense button links to it).
+  const formOpen = values.add === '1';
+  const openForm = () => set({ add: '1' }, true);
+  const closeForm = () => set({ add: '' }, true);
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const owed = (e: Expense) =>
@@ -93,7 +96,7 @@ export function ExpensesPage() {
               <TagIcon className="mr-1.5" />
               Categories
             </Button>
-            <Button onClick={() => setFormOpen(true)}>
+            <Button onClick={openForm}>
               <PlusIcon className="mr-1.5" />
               Add expense
             </Button>
@@ -165,7 +168,7 @@ export function ExpensesPage() {
           <StateMessage
             title="No expenses yet"
             message="Add your first expense, for example this month's rent."
-            action={<Button onClick={() => setFormOpen(true)}>Add expense</Button>}
+            action={<Button onClick={openForm}>Add expense</Button>}
           />
         )
       ) : (
@@ -200,7 +203,7 @@ export function ExpensesPage() {
         </div>
       )}
 
-      <ExpenseFormModal open={formOpen} expense={null} onClose={() => setFormOpen(false)} />
+      <ExpenseFormModal open={formOpen} expense={null} onClose={closeForm} />
       <ExpenseCategoriesSheet open={sheetOpen} onClose={() => setSheetOpen(false)} />
     </section>
   );

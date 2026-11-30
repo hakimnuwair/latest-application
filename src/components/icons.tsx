@@ -183,6 +183,12 @@ export const WalletIcon = (p: SVGProps<SVGSVGElement>) => (
     <circle cx="16" cy="13.5" r="1.2" />
   </svg>
 );
+export const ChartIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M4 20V4M4 20h16" />
+    <path d="M8 16v-4M12 16V8M16 16v-6" />
+  </svg>
+);
 export const CoinsIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base(p)}>
     <ellipse cx="9" cy="7" rx="5.5" ry="2.5" />
