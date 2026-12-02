@@ -29,6 +29,24 @@ export interface ReportSummary {
   };
 }
 
+export interface CategoryReportRow {
+  categoryId: string;
+  categoryName: string;
+  /** Pieces sold. */
+  pieces: number;
+  sales: number;
+  cogs: number;
+  grossProfit: number;
+}
+
+/** Sales, cost and gross profit per PRODUCT category, by each product's current category. */
+export interface CategoryReport {
+  /** Only categories that had a sale in the range, biggest sales first. */
+  rows: CategoryReportRow[];
+  /** The rows added up; equals the summary's sales and gross profit for the same range. */
+  totals: { pieces: number; sales: number; cogs: number; grossProfit: number };
+}
+
 export type BreakdownGroup = 'day' | 'month';
 
 export interface BreakdownRow {
@@ -87,8 +105,12 @@ export const fetchReportBreakdown = (
   signal?: AbortSignal,
 ) => getOne<ReportBreakdown>(url('/reports/breakdown', range, `&groupBy=${groupBy}`), signal);
 
-export const fetchStockReport = (signal?: AbortSignal) =>
-  getOne<StockReport>('/reports/stock', signal);
+export const fetchCategoryReport = (range: ReportRange, signal?: AbortSignal) =>
+  getOne<CategoryReport>(url('/reports/categories', range), signal);
+
+/** Stock as of now; with `categoryId`, only the products of that product category. */
+export const fetchStockReport = (categoryId: string, signal?: AbortSignal) =>
+  getOne<StockReport>(categoryId ? `/reports/stock?categoryId=${categoryId}` : '/reports/stock', signal);
 
 export const fetchOutstandingReport = (signal?: AbortSignal) =>
   getOne<OutstandingReport>('/reports/outstanding', signal);

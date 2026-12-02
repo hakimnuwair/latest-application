@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
+  fetchCategoryReport,
   fetchOutstandingReport,
   fetchReportBreakdown,
   fetchReportSummary,
@@ -25,10 +26,19 @@ export const useReportBreakdown = (range: ReportRange, groupBy: BreakdownGroup) 
     placeholderData: keepPreviousData,
   });
 
-export const useStockReport = () =>
+export const useCategoryReport = (range: ReportRange) =>
   useQuery({
-    queryKey: [...keys.reports, 'stock'],
-    queryFn: ({ signal }) => fetchStockReport(signal),
+    queryKey: [...keys.reports, 'categories', range],
+    queryFn: ({ signal }) => fetchCategoryReport(range, signal),
+    placeholderData: keepPreviousData,
+  });
+
+/** `categoryId` is a product category id, or '' for all products. */
+export const useStockReport = (categoryId: string) =>
+  useQuery({
+    queryKey: [...keys.reports, 'stock', categoryId],
+    queryFn: ({ signal }) => fetchStockReport(categoryId, signal),
+    placeholderData: keepPreviousData,
   });
 
 export const useOutstandingReport = () =>

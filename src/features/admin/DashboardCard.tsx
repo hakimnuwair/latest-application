@@ -39,7 +39,9 @@ export function DashboardCard({ label, to, value, sub, query, strong }: Props) {
       {query.isPending || value === undefined ? (
         <span className="mt-2 block h-7 w-24 animate-pulse rounded bg-plinth" aria-hidden="true" />
       ) : (
-        <p className={`mt-1 font-semibold tabular-nums ${strong ? 'text-2xl' : 'text-xl'}`}>
+        <p
+          className={`mt-1 font-semibold tabular-nums ${strong ? 'text-2xl' : 'text-xl'}`}
+        >
           {value}
         </p>
       )}

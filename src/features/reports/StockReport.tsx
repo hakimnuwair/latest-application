@@ -4,9 +4,11 @@ import type { StockReport as StockReportData } from '../../api/reports';
 import { RetryButton, StateMessage } from '../../components/StateMessage';
 import { Badge } from '../../components/ui/Badge';
 import { DataList, type Column } from '../../components/ui/DataList';
+import { Select } from '../../components/ui/Select';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { StatCard } from '../../components/ui/StatCard';
 import { formatINR } from '../../utils/money';
+import { useCategories } from '../categories/queries';
 import { useStockReport } from './queries';
 
 type LowRow = StockReportData['lowStock'][number];
@@ -18,18 +20,52 @@ const status = (r: LowRow) =>
     <Badge tone="warn">Low</Badge>
   );
 
-/** What the shop holds right now, and what is running out. */
-export function StockReport() {
-  const report = useStockReport();
+interface Props {
+  /** A product category id, or '' for all products. */
+  categoryId: string;
+  onCategoryChange: (categoryId: string) => void;
+}
 
-  if (report.isPending) return <Skeleton className="h-40 w-full" />;
+/** What the shop holds right now, and what is running out; optionally for one product category. */
+export function StockReport({ categoryId, onCategoryChange }: Props) {
+  const report = useStockReport(categoryId);
+  const categories = useCategories();
+
+  const filter = (
+    <div className="mb-4 max-w-sm">
+      <Select
+        label="Product category"
+        value={categoryId}
+        onChange={(e) => onCategoryChange(e.target.value)}
+      >
+        <option value="">All categories</option>
+        {(categories.data ?? []).map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name}
+          </option>
+        ))}
+      </Select>
+    </div>
+  );
+
+  if (report.isPending) {
+    return (
+      <>
+        {filter}
+        <Skeleton className="h-40 w-full" />
+      </>
+    );
+  }
   if (report.isError) {
     return (
-      <StateMessage
-        title="Couldn't load the stock report"
-        message={errorMessage(report.error)}
-        action={<RetryButton onClick={() => void report.refetch()} />}
-      />
+      <>
+        {filter}
+        <StateMessage
+          title="Couldn't load the stock report"
+          message={errorMessage(report.error)}
+          action={<RetryButton onClick={() => void report.refetch()} />}
+        />
+      </>
     );
   }
   const r = report.data;
@@ -51,7 +87,8 @@ export function StockReport() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className={`space-y-6 ${report.isPlaceholderData ? 'opacity-60 transition-opacity' : ''}`}>
+      {filter}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Stock value (at cost)" value={formatINR(r.stockValue)} strong />
         <StatCard label="Pieces in stock" value={String(r.totalUnits)} />

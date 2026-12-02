@@ -132,7 +132,10 @@ function Bars({ rows }: { rows: BreakdownRow[] }) {
           style={{ minWidth: `${rows.length * 40}px` }}
         >
           {rows.map((r) => (
-            <span key={r.period} className="max-w-16 min-w-0 flex-1 text-center text-xs text-muted">
+            <span
+              key={r.period}
+              className="max-w-16 min-w-0 flex-1 text-center text-xs text-muted"
+            >
               {periodShort(r.period)}
             </span>
           ))}
