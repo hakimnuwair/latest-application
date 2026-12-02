@@ -47,9 +47,7 @@ export function ReportsPage() {
           value={tab}
           options={TABS}
           // The category filter belongs to the Stock tab only, so it is cleared when the tab changes.
-          onChange={(value) =>
-            set({ tab: value === 'summary' ? '' : value, categoryId: '' }, true)
-          }
+          onChange={(value) => set({ tab: value === 'summary' ? '' : value, categoryId: '' }, true)}
         />
       </div>
 

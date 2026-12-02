@@ -61,3 +61,7 @@ export const fetchSale = (id: string, signal?: AbortSignal): Promise<SaleDetail>
 
 export const createSale = async (input: NewSale): Promise<SaleDetail> =>
   (await api.post<ApiSuccess<SaleDetail>>('/sales', input)).data.data;
+
+/** Changes only the date of a sale. Stock, cost, money and dues stay the same. */
+export const changeSaleDate = async (id: string, soldAt: string): Promise<SaleDetail> =>
+  (await api.patch<ApiSuccess<SaleDetail>>(`/sales/${id}`, { soldAt })).data.data;

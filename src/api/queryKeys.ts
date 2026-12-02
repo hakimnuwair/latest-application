@@ -96,6 +96,28 @@ export const invalidatePurchases = (qc: QueryClient, supplierId?: string | null)
   ]);
 
 /**
+ * Only the DATE of a sale or a purchase changed (step 12d-3). Stock, cost and balances are the same, but the
+ * lists, the detail, the customer or supplier ledger (entry order) and the reports (which day or month the
+ * sale or purchase belongs to) all follow the new date.
+ */
+export const invalidateOrderDate = (
+  qc: QueryClient,
+  kind: 'sale' | 'purchase',
+  partyId?: string | null,
+) =>
+  Promise.all([
+    qc.invalidateQueries({ queryKey: kind === 'sale' ? keys.sales : keys.purchases }),
+    qc.invalidateQueries({ queryKey: keys.reports }),
+    ...(partyId
+      ? [
+          qc.invalidateQueries({
+            queryKey: keys.ledger(kind === 'sale' ? 'customer' : 'supplier', partyId),
+          }),
+        ]
+      : []),
+  ]);
+
+/**
  * An expense, an expense payment or an expense category changed. That moves the expenses list and
  * detail, the category counts, and the reports (net profit, money in hand), so all of those refresh.
  */

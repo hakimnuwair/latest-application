@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage, isNotFound } from '../../api/errors';
 import type { PurchaseLine } from '../../api/purchases';
@@ -11,8 +12,9 @@ import { Skeleton } from '../../components/ui/Skeleton';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { formatDateTime } from '../../utils/dates';
 import { formatINR } from '../../utils/money';
+import { ChangeDateModal } from '../orders/ChangeDateModal';
 import { MODE_LABEL } from '../sales/schema';
-import { usePurchase } from './queries';
+import { useChangePurchaseDate, usePurchase } from './queries';
 
 const back = (
   <Link to="/admin/purchases" className="text-sm text-muted hover:text-ink">
@@ -25,6 +27,8 @@ export function PurchaseDetailPage() {
   useDocumentTitle('Purchase');
   const { id = '' } = useParams();
   const purchase = usePurchase(id);
+  const changeDate = useChangePurchaseDate(id);
+  const [dateOpen, setDateOpen] = useState(false);
 
   if (purchase.isPending) {
     return (
@@ -78,13 +82,26 @@ export function PurchaseDetailPage() {
         description={formatDateTime(s.purchasedAt)}
         back={back}
         action={
-          <Link to="/admin/purchases/new">
-            <Button>
-              <PlusIcon className="mr-1.5" />
-              New purchase
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" onClick={() => setDateOpen(true)}>
+              Change date
             </Button>
-          </Link>
+            <Link to="/admin/purchases/new">
+              <Button>
+                <PlusIcon className="mr-1.5" />
+                New purchase
+              </Button>
+            </Link>
+          </div>
         }
+      />
+      <ChangeDateModal
+        open={dateOpen}
+        title="Change purchase date"
+        currentIso={s.purchasedAt}
+        saving={changeDate.isPending}
+        onSave={(iso) => changeDate.mutateAsync(iso)}
+        onClose={() => setDateOpen(false)}
       />
 
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">

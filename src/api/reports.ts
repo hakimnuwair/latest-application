@@ -110,7 +110,10 @@ export const fetchCategoryReport = (range: ReportRange, signal?: AbortSignal) =>
 
 /** Stock as of now; with `categoryId`, only the products of that product category. */
 export const fetchStockReport = (categoryId: string, signal?: AbortSignal) =>
-  getOne<StockReport>(categoryId ? `/reports/stock?categoryId=${categoryId}` : '/reports/stock', signal);
+  getOne<StockReport>(
+    categoryId ? `/reports/stock?categoryId=${categoryId}` : '/reports/stock',
+    signal,
+  );
 
 export const fetchOutstandingReport = (signal?: AbortSignal) =>
   getOne<OutstandingReport>('/reports/outstanding', signal);

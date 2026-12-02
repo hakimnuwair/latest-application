@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage, isNotFound } from '../../api/errors';
 import type { SaleLine } from '../../api/sales';
@@ -11,7 +12,8 @@ import { Skeleton } from '../../components/ui/Skeleton';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { formatDateTime } from '../../utils/dates';
 import { formatINR } from '../../utils/money';
-import { useSale } from './queries';
+import { ChangeDateModal } from '../orders/ChangeDateModal';
+import { useChangeSaleDate, useSale } from './queries';
 import { MODE_LABEL } from './schema';
 
 const back = (
@@ -25,6 +27,8 @@ export function SaleDetailPage() {
   useDocumentTitle('Sale');
   const { id = '' } = useParams();
   const sale = useSale(id);
+  const changeDate = useChangeSaleDate(id);
+  const [dateOpen, setDateOpen] = useState(false);
 
   if (sale.isPending) {
     return (
@@ -83,13 +87,26 @@ export function SaleDetailPage() {
         description={formatDateTime(s.soldAt)}
         back={back}
         action={
-          <Link to="/admin/sales/new">
-            <Button>
-              <PlusIcon className="mr-1.5" />
-              New sale
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" onClick={() => setDateOpen(true)}>
+              Change date
             </Button>
-          </Link>
+            <Link to="/admin/sales/new">
+              <Button>
+                <PlusIcon className="mr-1.5" />
+                New sale
+              </Button>
+            </Link>
+          </div>
         }
+      />
+      <ChangeDateModal
+        open={dateOpen}
+        title="Change sale date"
+        currentIso={s.soldAt}
+        saving={changeDate.isPending}
+        onSave={(iso) => changeDate.mutateAsync(iso)}
+        onClose={() => setDateOpen(false)}
       />
 
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">

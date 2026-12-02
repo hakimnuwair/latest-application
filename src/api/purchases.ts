@@ -61,3 +61,10 @@ export const fetchPurchase = (id: string, signal?: AbortSignal): Promise<Purchas
 
 export const createPurchase = async (input: NewPurchase): Promise<PurchaseDetail> =>
   (await api.post<ApiSuccess<PurchaseDetail>>('/purchases', input)).data.data;
+
+/** Changes only the date of a purchase. Stock, cost, money and dues stay the same. */
+export const changePurchaseDate = async (
+  id: string,
+  purchasedAt: string,
+): Promise<PurchaseDetail> =>
+  (await api.patch<ApiSuccess<PurchaseDetail>>(`/purchases/${id}`, { purchasedAt })).data.data;

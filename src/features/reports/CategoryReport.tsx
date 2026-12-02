@@ -31,8 +31,8 @@ export function CategoryReport({ range }: { range: ReportRange }) {
       </h2>
       <p className="mt-1 mb-3 text-sm text-muted">
         Figures use each product&rsquo;s current category, so moving a product to another category
-        moves its past sales too. Net profit is for the whole shop: expenses are not split by product
-        category.
+        moves its past sales too. Net profit is for the whole shop: expenses are not split by
+        product category.
       </p>
 
       {report.isPending ? (
@@ -101,10 +101,7 @@ function Bars({ rows }: { rows: CategoryReportRow[] }) {
             <span className="font-semibold tabular-nums">{formatINR(r.sales)}</span>
           </div>
           <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-plinth" aria-hidden="true">
-            <div
-              className="h-full rounded-full bg-oud"
-              style={{ width: barWidth(r.sales, max) }}
-            />
+            <div className="h-full rounded-full bg-oud" style={{ width: barWidth(r.sales, max) }} />
           </div>
         </li>
       ))}

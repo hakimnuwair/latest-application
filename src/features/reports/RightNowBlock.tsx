@@ -13,9 +13,7 @@ export function RightNowBlock({ now }: { now: ReportSummary['now'] }) {
         As of today. Not limited to the period you picked.
       </p>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div
-          className="col-span-2 rounded-2xl border border-oud/30 bg-oud-soft p-3.5 lg:col-span-1"
-        >
+        <div className="col-span-2 rounded-2xl border border-oud/30 bg-oud-soft p-3.5 lg:col-span-1">
           <p className="text-sm text-muted">Money in hand</p>
           <p className="mt-1 text-xl font-semibold tabular-nums">
             {formatINR(now.moneyInHand.total)}
