@@ -16,6 +16,9 @@ export const expenseFormSchema = z.object({
     .string()
     .min(1, 'Pick a date and time')
     .refine((v) => v <= nowForInput(), 'The date cannot be in the future'),
+  /** Only used when adding: pay the full amount right now. */
+  paidNow: z.boolean(),
+  payMode: z.enum(['CASH', 'ONLINE']),
 });
 export type ExpenseForm = z.infer<typeof expenseFormSchema>;
 

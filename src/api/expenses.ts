@@ -71,6 +71,8 @@ export interface NewExpense {
   payeeName?: string;
   note?: string;
   spentAt?: string;
+  /** Pay the whole amount at the moment it is saved (saved together by the server). */
+  payNow?: { mode: ExpensePayMode; paidAt?: string };
 }
 
 /** Only the fields that changed. */

@@ -42,6 +42,8 @@ export function ExpenseDetailPage() {
 
   const [editOpen, setEditOpen] = useState(false);
   const [payOpen, setPayOpen] = useState(false);
+  // True when the payment form was opened with "Pay in full" (amount already filled).
+  const [payFull, setPayFull] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   if (expense.isPending) {
@@ -94,11 +96,21 @@ export function ExpenseDetailPage() {
     },
   ];
 
+  const openPayment = (full: boolean) => {
+    setPayFull(full);
+    setPayOpen(true);
+  };
+
   const addPayment = (
-    <Button onClick={() => setPayOpen(true)} disabled={fullyPaid}>
-      <PlusIcon className="mr-1.5" />
-      Add payment
-    </Button>
+    <div className="flex gap-2">
+      <Button variant="secondary" onClick={() => openPayment(false)} disabled={fullyPaid}>
+        <PlusIcon className="mr-1.5" />
+        Add payment
+      </Button>
+      <Button onClick={() => openPayment(true)} disabled={fullyPaid}>
+        Pay in full
+      </Button>
+    </div>
   );
 
   return (
@@ -175,9 +187,20 @@ export function ExpenseDetailPage() {
       )}
 
       <div className="sticky bottom-20 z-10 mt-6 md:hidden">
-        <Button className="w-full shadow-lg" onClick={() => setPayOpen(true)} disabled={fullyPaid}>
-          {fullyPaid ? 'Paid in full' : 'Add payment'}
-        </Button>
+        {fullyPaid ? (
+          <Button className="w-full shadow-lg" disabled>
+            Paid in full
+          </Button>
+        ) : (
+          <div className="flex gap-2 rounded-2xl bg-white/90 p-2 shadow-lg">
+            <Button className="flex-1" variant="secondary" onClick={() => openPayment(false)}>
+              Add payment
+            </Button>
+            <Button className="flex-1" onClick={() => openPayment(true)}>
+              Pay in full
+            </Button>
+          </div>
+        )}
       </div>
 
       <ExpenseFormModal open={editOpen} expense={e} onClose={() => setEditOpen(false)} />
@@ -185,6 +208,7 @@ export function ExpenseDetailPage() {
         open={payOpen}
         expenseId={e.id}
         unpaid={e.unpaid}
+        prefillFull={payFull}
         onClose={() => setPayOpen(false)}
       />
       <ConfirmDialog

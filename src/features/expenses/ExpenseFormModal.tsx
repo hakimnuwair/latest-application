@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import type { Expense, ExpenseChanges, NewExpense } from '../../api/expenses';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
@@ -8,8 +8,11 @@ import { DateTimeField } from '../../components/ui/DateField';
 import { FormError } from '../../components/ui/FormError';
 import { Modal } from '../../components/ui/Modal';
 import { MoneyInput } from '../../components/ui/MoneyInput';
+import { labelClass } from '../../components/ui/fieldStyles';
+import { Segmented } from '../../components/ui/Segmented';
 import { Select } from '../../components/ui/Select';
 import { Textarea } from '../../components/ui/Textarea';
+import { Toggle } from '../../components/ui/Toggle';
 import { useToast } from '../../hooks/useToast';
 import { inputToIso, isoToInput, nowForInput } from '../../utils/dates';
 import { applyApiErrors } from '../../utils/formErrors';
@@ -44,6 +47,7 @@ function ExpenseFormBody({ expense, onClose, onSaved }: Omit<Props, 'open'>) {
   const initialAt = expense ? isoToInput(expense.spentAt) : nowForInput();
   const {
     register,
+    control,
     handleSubmit,
     setError,
     formState: { errors, isDirty },
@@ -56,8 +60,11 @@ function ExpenseFormBody({ expense, onClose, onSaved }: Omit<Props, 'open'>) {
       payeeName: expense?.payeeName ?? '',
       note: expense?.note ?? '',
       spentAt: initialAt,
+      paidNow: false,
+      payMode: 'CASH',
     },
   });
+  const paidNow = useWatch({ control, name: 'paidNow' });
 
   const onSubmit = handleSubmit(async (values) => {
     setServerError(null);
@@ -84,9 +91,13 @@ function ExpenseFormBody({ expense, onClose, onSaved }: Omit<Props, 'open'>) {
           ...(values.payeeName ? { payeeName: values.payeeName } : {}),
           ...(values.note ? { note: values.note } : {}),
           spentAt: inputToIso(values.spentAt),
+          // Paid on the date entered above, in the same save.
+          ...(values.paidNow
+            ? { payNow: { mode: values.payMode, paidAt: inputToIso(values.spentAt) } }
+            : {}),
         };
         const saved = await save.mutateAsync({ create });
-        toast.success('Expense added');
+        toast.success(values.paidNow ? 'Expense added and paid' : 'Expense added');
         onSaved?.(saved.id);
       }
       onClose();
@@ -153,6 +164,35 @@ function ExpenseFormBody({ expense, onClose, onSaved }: Omit<Props, 'open'>) {
         error={errors.spentAt?.message}
         {...register('spentAt')}
       />
+      {expense ? null : (
+        <div className="space-y-3 rounded-2xl border border-line p-3">
+          <Toggle
+            label="Paid now"
+            hint="Turn on if you have already paid this in full. Leave off to pay later."
+            {...register('paidNow')}
+          />
+          {paidNow ? (
+            <div className="space-y-1">
+              <p className={labelClass}>Paid by</p>
+              <Controller
+                control={control}
+                name="payMode"
+                render={({ field }) => (
+                  <Segmented
+                    ariaLabel="Paid by"
+                    value={field.value}
+                    options={[
+                      { value: 'CASH', label: 'Cash' },
+                      { value: 'ONLINE', label: 'Online' },
+                    ]}
+                    onChange={(value) => field.onChange(value)}
+                  />
+                )}
+              />
+            </div>
+          ) : null}
+        </div>
+      )}
       <Textarea
         label="Note (optional)"
         rows={2}

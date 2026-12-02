@@ -26,19 +26,26 @@ interface Props {
   expenseId: string;
   /** What is still unpaid (from the server). Shown as a hint; the server checks the real limit. */
   unpaid: number;
+  /** Start with the full unpaid amount filled in (the "Pay in full" button). */
+  prefillFull?: boolean;
   onClose: () => void;
 }
 
 /** Add a payment to an expense. */
-export function ExpensePaymentModal({ open, expenseId, unpaid, onClose }: Props) {
+export function ExpensePaymentModal({ open, expenseId, unpaid, prefillFull, onClose }: Props) {
   return (
     <Modal open={open} title="Add payment" onClose={onClose}>
-      <PaymentBody expenseId={expenseId} unpaid={unpaid} onClose={onClose} />
+      <PaymentBody
+        expenseId={expenseId}
+        unpaid={unpaid}
+        prefillFull={prefillFull}
+        onClose={onClose}
+      />
     </Modal>
   );
 }
 
-function PaymentBody({ expenseId, unpaid, onClose }: Omit<Props, 'open'>) {
+function PaymentBody({ expenseId, unpaid, prefillFull, onClose }: Omit<Props, 'open'>) {
   const toast = useToast();
   const add = useAddExpensePayment(expenseId);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -51,7 +58,12 @@ function PaymentBody({ expenseId, unpaid, onClose }: Omit<Props, 'open'>) {
     formState: { errors },
   } = useForm<ExpensePaymentForm>({
     resolver: zodResolver(expensePaymentSchema),
-    defaultValues: { amount: '', mode: 'CASH', note: '', paidAt: nowForInput() },
+    defaultValues: {
+      amount: prefillFull ? paiseToRupeesText(unpaid) : '',
+      mode: 'CASH',
+      note: '',
+      paidAt: nowForInput(),
+    },
   });
 
   const onSubmit = handleSubmit(async (values) => {
