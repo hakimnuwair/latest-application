@@ -49,3 +49,32 @@ const moneyOrZero = z
 
 export const openingBalanceSchema = z.object({ cash: moneyOrZero, online: moneyOrZero });
 export type OpeningBalanceForm = z.infer<typeof openingBalanceSchema>;
+
+/** The two directions of a transfer. The form picks one; "from" and "to" are never typed separately. */
+export const TRANSFER_DIRECTIONS = ['ONLINE_TO_CASH', 'CASH_TO_ONLINE'] as const;
+export type TransferDirection = (typeof TRANSFER_DIRECTIONS)[number];
+
+export const DIRECTION_LABEL: Record<TransferDirection, string> = {
+  ONLINE_TO_CASH: 'Online \u2192 Cash',
+  CASH_TO_ONLINE: 'Cash \u2192 Online',
+};
+
+export const DIRECTION_PLACES: Record<TransferDirection, { from: 'CASH' | 'ONLINE'; to: 'CASH' | 'ONLINE' }> = {
+  ONLINE_TO_CASH: { from: 'ONLINE', to: 'CASH' },
+  CASH_TO_ONLINE: { from: 'CASH', to: 'ONLINE' },
+};
+
+export const transferFormSchema = z.object({
+  direction: z.enum(TRANSFER_DIRECTIONS),
+  amount: z
+    .string()
+    .trim()
+    .refine(isMoneyText, 'Enter an amount like 500 or 499.50')
+    .refine((v) => (rupeesToPaise(v) ?? 0) > 0, 'Amount must be more than 0'),
+  note: z.string().trim().max(200, 'At most 200 characters'),
+  date: z
+    .string()
+    .min(1, 'Pick a date and time')
+    .refine((v) => v <= nowForInput(), 'The date cannot be in the future'),
+});
+export type TransferForm = z.infer<typeof transferFormSchema>;

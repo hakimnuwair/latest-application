@@ -102,3 +102,63 @@ export const saveOpeningBalance = async (input: {
   online: number;
 }): Promise<OpeningBalance> =>
   (await api.put<ApiSuccess<OpeningBalance>>('/opening-balance', input)).data.data;
+
+// Cash and online transfers (Step 12e): money that only changes form between the two places.
+
+/** One transfer. `from` and `to` are always different. Money is in paise. */
+export interface MoneyTransfer {
+  id: string;
+  from: OwnerMode;
+  to: OwnerMode;
+  amount: number;
+  note: string | null;
+  date: string;
+  createdAt: string;
+}
+
+/** Cash, online and their total, as the server works them out. */
+export interface MoneyInHandNow {
+  cash: number;
+  online: number;
+  total: number;
+}
+
+/** Saving a transfer answers the transfer plus a warning when the place the money came from goes below zero. */
+export interface TransferSaveResult extends MoneyTransfer {
+  /** The transfer is saved anyway. */
+  warning: string | null;
+  moneyInHandAfter: MoneyInHandNow;
+}
+
+export interface TransferDeleteResult {
+  deleted: true;
+  /** Set when cash or online ends below zero after the deletion. The deletion is saved anyway. */
+  warning: string | null;
+  moneyInHandAfter: MoneyInHandNow;
+}
+
+export interface NewTransfer {
+  from: OwnerMode;
+  to: OwnerMode;
+  amount: number;
+  note?: string;
+  date?: string;
+}
+
+export interface TransferListParams {
+  page: number;
+  limit: number;
+  from?: string | undefined;
+  to?: string | undefined;
+}
+
+export const fetchTransfers = (
+  params: TransferListParams,
+  signal?: AbortSignal,
+): Promise<Paged<MoneyTransfer>> => getList<MoneyTransfer>('/money-transfers', { ...params }, signal);
+
+export const createTransfer = async (input: NewTransfer): Promise<TransferSaveResult> =>
+  (await api.post<ApiSuccess<TransferSaveResult>>('/money-transfers', input)).data.data;
+
+export const deleteTransfer = async (id: string): Promise<TransferDeleteResult> =>
+  (await api.delete<ApiSuccess<TransferDeleteResult>>(`/money-transfers/${id}`)).data.data;

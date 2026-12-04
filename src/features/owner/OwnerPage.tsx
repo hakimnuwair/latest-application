@@ -5,6 +5,8 @@ import type {
   OwnerSaveResult,
   OwnerTransaction,
   OwnerType,
+  TransferDeleteResult,
+  TransferSaveResult,
 } from '../../api/owner';
 import { Button } from '../../components/Button';
 import { PlusIcon, TrashIcon } from '../../components/icons';
@@ -16,6 +18,7 @@ import { DateField } from '../../components/ui/DateField';
 import { Notice } from '../../components/ui/Notice';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Pagination } from '../../components/ui/Pagination';
+import { Segmented } from '../../components/ui/Segmented';
 import { Select } from '../../components/ui/Select';
 import { ListSkeleton, Skeleton } from '../../components/ui/Skeleton';
 import { StatCard } from '../../components/ui/StatCard';
@@ -24,6 +27,7 @@ import { useListParams } from '../../hooks/useListParams';
 import { useToast } from '../../hooks/useToast';
 import { dayEndIso, dayStartIso, formatDateTime } from '../../utils/dates';
 import { formatINR } from '../../utils/money';
+import { MoveMoneyModal } from './MoveMoneyModal';
 import { OpeningBalanceCard } from './OpeningBalanceCard';
 import { OwnerTransactionModal } from './OwnerTransactionModal';
 import {
@@ -32,9 +36,14 @@ import {
   useOwnerSummary,
   useOwnerTransactions,
 } from './queries';
+import { TransfersList } from './TransfersList';
 import { OWNER_TYPES, TYPE_LABEL } from './schema';
 
-const KEYS = ['type', 'from', 'to'] as const;
+const KEYS = ['view', 'type', 'from', 'to'] as const;
+const VIEWS = [
+  { value: 'owner', label: 'Owner money' },
+  { value: 'transfers', label: 'Cash \u2194 Online' },
+] as const;
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const TONE = {
   WITHDRAWAL: 'warn',
@@ -56,7 +65,7 @@ const inHandText = (after: MoneyInHandAfter | null): string | null => {
   return parts.length > 0 ? `Money in hand after this: ${parts.join(', ')}` : null;
 };
 
-/** Money the owner takes out, advances, capital put in, and the opening balance. */
+/** Money the owner takes out, advances, capital put in, cash and online transfers, and the opening balance. */
 export function OwnerPage() {
   useDocumentTitle('Owner money');
   const toast = useToast();
@@ -67,33 +76,54 @@ export function OwnerPage() {
   const from = YMD.test(values.from) ? values.from : '';
   const to = YMD.test(values.to) ? values.to : '';
   const filtered = type !== '' || from !== '' || to !== '';
+  // "?view=transfers" shows the cash and online transfers instead of the owner transactions.
+  const view = values.view === 'transfers' ? 'transfers' : 'owner';
 
   const summary = useOwnerSummary();
-  const list = useOwnerTransactions({
-    page,
-    limit: OWNER_PAGE_SIZE,
-    ...(type ? { type } : {}),
-    ...(from ? { from: dayStartIso(from) } : {}),
-    ...(to ? { to: dayEndIso(to) } : {}),
-  });
+  const list = useOwnerTransactions(
+    {
+      page,
+      limit: OWNER_PAGE_SIZE,
+      ...(type ? { type } : {}),
+      ...(from ? { from: dayStartIso(from) } : {}),
+      ...(to ? { to: dayEndIso(to) } : {}),
+    },
+    view === 'owner',
+  );
   const remove = useDeleteOwnerTransaction();
 
   const [formOpen, setFormOpen] = useState(false);
+  const [moveOpen, setMoveOpen] = useState(false);
   const [deleting, setDeleting] = useState<OwnerTransaction | null>(null);
-  // The server's warning stays here until the owner closes it.
-  const [warning, setWarning] = useState<{ message: string; after: string | null } | null>(null);
+  // The server's warning stays here until the owner closes it. `saved` says what was saved anyway.
+  const [warning, setWarning] = useState<{
+    message: string;
+    after: string | null;
+    saved: string;
+  } | null>(null);
+
+  const showWarning = (
+    message: string | null,
+    after: MoneyInHandAfter | null,
+    saved: string,
+  ): void => setWarning(message ? { message, after: inHandText(after), saved } : null);
 
   const onSaved = (result: OwnerSaveResult) =>
-    setWarning(
-      result.warning
-        ? { message: result.warning, after: inHandText(result.moneyInHandAfter) }
-        : null,
-    );
+    showWarning(result.warning, result.moneyInHandAfter, 'The withdrawal was saved.');
+  const onMoved = (result: TransferSaveResult) =>
+    showWarning(result.warning, result.moneyInHandAfter, 'The transfer was saved.');
+  const onTransferDeleted = (result: TransferDeleteResult) =>
+    showWarning(result.warning, result.moneyInHandAfter, 'The transfer was deleted.');
 
   const addButton = (
     <Button onClick={() => setFormOpen(true)}>
       <PlusIcon className="mr-1.5" />
       Add owner money
+    </Button>
+  );
+  const moveButton = (
+    <Button variant="secondary" onClick={() => setMoveOpen(true)}>
+      Move money
     </Button>
   );
 
@@ -129,14 +159,19 @@ export function OwnerPage() {
     <section>
       <PageHeader
         title="Owner money"
-        description="Money you take out, advances, and money you put in."
-        action={<div className="hidden md:block">{addButton}</div>}
+        description="Money you take out, advances, money you put in, and moves between cash and online."
+        action={
+          <div className="hidden gap-2 md:flex">
+            {moveButton}
+            {addButton}
+          </div>
+        }
       />
 
       {warning ? (
         <Notice title={warning.message} onDismiss={() => setWarning(null)}>
           {warning.after ? <p>{warning.after}</p> : null}
-          <p>The withdrawal was saved. Check that your cash and online figures are right.</p>
+          <p>{warning.saved} Check that your cash and online figures are right.</p>
         </Notice>
       ) : null}
 
@@ -167,21 +202,31 @@ export function OwnerPage() {
 
       <OpeningBalanceCard />
 
-      <h2 className="mb-3 font-display text-xl">Transactions</h2>
+      <div className="mb-4">
+        <Segmented
+          ariaLabel="Show"
+          value={view}
+          options={VIEWS}
+          // The type filter belongs to the owner transactions only, so it is cleared when the view changes.
+          onChange={(value) => set({ view: value === 'owner' ? '' : value, type: '' }, true)}
+        />
+      </div>
       <div className="mb-4 grid gap-3 sm:grid-cols-3">
-        <Select
-          label="Type"
-          hideLabel
-          value={type}
-          onChange={(e) => set({ type: e.target.value }, true)}
-        >
-          <option value="">All types</option>
-          {OWNER_TYPES.map((t) => (
-            <option key={t} value={t}>
-              {TYPE_LABEL[t]}
-            </option>
-          ))}
-        </Select>
+        {view === 'owner' ? (
+          <Select
+            label="Type"
+            hideLabel
+            value={type}
+            onChange={(e) => set({ type: e.target.value }, true)}
+          >
+            <option value="">All types</option>
+            {OWNER_TYPES.map((t) => (
+              <option key={t} value={t}>
+                {TYPE_LABEL[t]}
+              </option>
+            ))}
+          </Select>
+        ) : null}
         <DateField
           label="From"
           value={from}
@@ -190,13 +235,29 @@ export function OwnerPage() {
         <DateField label="To" value={to} onChange={(e) => set({ to: e.target.value }, true)} />
       </div>
 
-      <p className="mb-3 min-h-5 text-sm text-muted" aria-live="polite">
-        {list.data
-          ? `${list.data.meta.total} ${list.data.meta.total === 1 ? 'transaction' : 'transactions'}`
-          : ''}
-      </p>
+      {view === 'transfers' ? (
+        <TransfersList
+          page={page}
+          from={from}
+          to={to}
+          filtered={from !== '' || to !== ''}
+          onPage={(p) => set({ page: p > 1 ? String(p) : '' })}
+          // Only the dates; "clear" would also leave the transfers view.
+          onClear={() => set({ from: '', to: '' }, true)}
+          onAdd={() => setMoveOpen(true)}
+          onDeleted={onTransferDeleted}
+        />
+      ) : null}
 
-      {list.isPending ? (
+      {view === 'owner' ? (
+        <p className="mb-3 min-h-5 text-sm text-muted" aria-live="polite">
+          {list.data
+            ? `${list.data.meta.total} ${list.data.meta.total === 1 ? 'transaction' : 'transactions'}`
+            : ''}
+        </p>
+      ) : null}
+
+      {view !== 'owner' ? null : list.isPending ? (
         <ListSkeleton />
       ) : list.isError ? (
         <StateMessage
@@ -252,8 +313,15 @@ export function OwnerPage() {
         </div>
       )}
 
-      <div className="sticky bottom-20 z-10 mt-6 md:hidden">
-        <Button className="w-full shadow-lg" onClick={() => setFormOpen(true)}>
+      <div className="sticky bottom-20 z-10 mt-6 flex gap-2 md:hidden">
+        <Button
+          className="flex-1 shadow-lg"
+          variant="secondary"
+          onClick={() => setMoveOpen(true)}
+        >
+          Move money
+        </Button>
+        <Button className="flex-1 shadow-lg" onClick={() => setFormOpen(true)}>
           Add owner money
         </Button>
       </div>
@@ -264,6 +332,7 @@ export function OwnerPage() {
         onClose={() => setFormOpen(false)}
         onSaved={onSaved}
       />
+      <MoveMoneyModal open={moveOpen} onClose={() => setMoveOpen(false)} onSaved={onMoved} />
       <ConfirmDialog
         open={deleting !== null}
         title="Delete transaction"
