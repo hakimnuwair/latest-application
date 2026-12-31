@@ -43,6 +43,7 @@ const KEYS = [
   'search',
   'categoryId',
   'lowStock',
+  'inStock',
   'productId',
   'pname',
   'reason',
@@ -94,7 +95,9 @@ function StockTab({ params }: { params: Params }) {
   const { page, values, set, clear } = params;
   const search = useSearchInput(values.search, (value) => set({ search: value }, true));
   const categoryId = UUID.test(values.categoryId) ? values.categoryId : '';
-  const lowStock = values.lowStock === 'true' ? 'true' : '';
+  // One dropdown, one choice. The dashboard link uses ?lowStock=true, so that value is kept.
+  const stockLevel: '' | 'in' | 'low' =
+    values.lowStock === 'true' ? 'low' : values.inStock === 'true' ? 'in' : '';
   const categories = useCategories();
   const [adjusting, setAdjusting] = useState<InventoryItem | null>(null);
 
@@ -103,9 +106,10 @@ function StockTab({ params }: { params: Params }) {
     limit: PAGE_SIZE,
     ...(values.search ? { search: values.search } : {}),
     ...(categoryId ? { categoryId } : {}),
-    ...(lowStock ? { lowStock } : {}),
+    ...(stockLevel === 'low' ? { lowStock: 'true' } : {}),
+    ...(stockLevel === 'in' ? { inStock: 'true' } : {}),
   });
-  const filtered = values.search !== '' || categoryId !== '' || lowStock !== '';
+  const filtered = values.search !== '' || categoryId !== '' || stockLevel !== '';
 
   const historyLink = (item: InventoryItem) =>
     `/admin/inventory?view=history&productId=${item.id}&pname=${encodeURIComponent(item.name)}`;
@@ -190,11 +194,17 @@ function StockTab({ params }: { params: Params }) {
         <Select
           label="Stock level"
           hideLabel
-          value={lowStock}
-          onChange={(e) => set({ lowStock: e.target.value })}
+          value={stockLevel}
+          onChange={(e) =>
+            set({
+              lowStock: e.target.value === 'low' ? 'true' : '',
+              inStock: e.target.value === 'in' ? 'true' : '',
+            })
+          }
         >
           <option value="">All stock</option>
-          <option value="true">Low and out of stock</option>
+          <option value="in">In stock (available)</option>
+          <option value="low">Low and out of stock</option>
         </Select>
       </div>
 
@@ -222,9 +232,11 @@ function StockTab({ params }: { params: Params }) {
           <StateMessage
             title="Nothing matches"
             message={
-              lowStock
+              stockLevel === 'low'
                 ? 'No product is low on stock with these filters.'
-                : 'Try a different word or filter.'
+                : stockLevel === 'in'
+                  ? 'No product in stock matches these filters.'
+                  : 'Try a different word or filter.'
             }
             action={
               <Button

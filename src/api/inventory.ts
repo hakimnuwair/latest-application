@@ -41,6 +41,8 @@ export interface InventoryParams {
   search?: string;
   categoryId?: string;
   lowStock?: string;
+  /** 'true' keeps only products that have stock now (more than 0). */
+  inStock?: string;
 }
 
 export interface MovementParams {
